@@ -4,7 +4,7 @@
 e o início de uma transmissão de tela passam por um túnel WireGuard; voz, texto, login, a mídia depois de estabilizada
 e o resto do computador seguem pela conexão direta.
 
-> **Estado: experimental (0.5.6).** Leia [Estado de verificação](#estado-de-verificação) antes de usar.
+> **Estado: experimental (0.5.8).** Leia [Estado de verificação](#estado-de-verificação) antes de usar.
 >
 > Gratuito e não comercial. Este repositório contém apenas esta descrição; o código-fonte não é público. O instalador está em
 > [Releases](../../releases).
@@ -291,7 +291,14 @@ captura. O rollback compara a tabela de rotas com o baseline salvo antes de qual
 - **Outra VPN levando a internet:** quando outra VPN (por exemplo, Cloudflare WARP) está levando a internet do
   computador, o túnel do StreamRelay passa por dentro dela, com um MTU menor para caber, e a captura e a rota direta do
   Discord passam pela interface dessa VPN. Outra VPN ligando ou desligando durante o uso não é tratada como erro de
-  limpeza. Se ela bloquear o túnel, o painel diz isso, em vez de culpar o servidor do perfil.
+  limpeza, mesmo quando ela volta com outro número de adaptador. Se ela bloquear o túnel, o painel diz isso, em vez de
+  culpar o servidor do perfil.
+- **Cloudflare WARP:** o firewall do WARP bloqueia qualquer tráfego que não passe por ele, inclusive o túnel do
+  StreamRelay. Com o WARP levando a internet (ao iniciar ou ligado no meio do uso), o StreamRelay adiciona duas faixas do
+  Discord (`162.159.128.0/19` e `104.29.128.0/19`) às exclusões do WARP, uma vez por execução, e cria rotas próprias
+  para que o tráfego do Discord continue passando pelo WARP. O WARP reconecta ao aplicar as exclusões (a internet cai
+  por cerca de 2 s). Ao parar, inclusive depois de uma falha, só as exclusões e rotas que o StreamRelay criou são
+  removidas. Contas Zero Trust em modo de inclusão não são alteradas.
 - **Computador desligado ou travado com o StreamRelay ativo:** no próximo **Iniciar**, o que sobrou da execução
   interrompida é limpo antes de começar.
 - **Discord que se atualiza durante o início:** se o Discord trocar de versão enquanto o StreamRelay está ligando, o
@@ -309,7 +316,13 @@ O painel tem três controles:
 - **Iniciar / Parar:** *Iniciar* fecha o cliente escolhido (Discord ou Vesktop), arma o motor e reabre o cliente. Essa
   ordem é necessária para a janela do gateway, e por isso **uma chamada em andamento cai**. O painel usa o cliente que
   estiver aberto; se nenhum estiver, usa a última escolha. *Parar* desfaz tudo.
-- **Iniciar com o Windows:** no logon, o painel roda sem janela, executa a mesma sequência e sai.
+- **Iniciar com o Windows:** no logon, o painel roda sem janela e executa a mesma sequência. Se o StreamRelay ficar
+  ativo, o painel fica só como ícone na área de notificação.
+
+**Ícone na área de notificação:** com o StreamRelay ativo, fechar a janela no X deixa o painel só como ícone perto do
+relógio. Clique duas vezes para abrir; com o botão direito, **Ativar** ou **Parar**, e **Fechar tudo** (para o
+StreamRelay e fecha o painel). Escondido, o painel não roda nenhum temporizador. Com o StreamRelay parado, o X fecha
+o painel.
 
 Estados mostrados: Parado, Iniciando…, Pronto, Em uso, Parando…, Erro (com o que fazer). Se a internet cair enquanto o
 StreamRelay está ativo, ou se ainda não houver internet quando ele liga, o painel mostra **Sem internet** em vez de erro,
@@ -403,6 +416,16 @@ Na primeira instalação do driver, pode haver uma breve desconexão da rede e u
 - Início com uma conexão caída que deixou rota para trás (Wi-Fi desconectado, cabo funcionando), uma execução
   (26/10/2026): a 0.5.5 ficou os 3 min em **Sem internet**; com a correção da 0.5.6, o motor armou cerca de 1 s depois
   do pedido de início.
+- Cloudflare WARP (cliente 2026.6, modo gratuito), com a versão 0.5.8, uma execução cada (09/11/2026):
+  - WARP ligado antes de **Iniciar**: o Discord criou a sessão pelo túnel e a transmissão funcionou;
+  - WARP ligado no meio de uma chamada: o motor reiniciou a sessão sobre o WARP e a transmissão seguinte passou pelo
+    relay e voltou à rota direta em 2,8 s;
+  - WARP desligado no meio da chamada: a transmissão continuou;
+  - ao parar, as exclusões e rotas criadas foram removidas e a tabela de rotas voltou à de antes.
+
+  O resultado visual é relato do autor, apoiado pelos contadores do motor.
+- Ícone na área de notificação: esconder e abrir em ciclos, sem crescimento de memória; escondido, 0% de CPU e cerca
+  de 3 MB de memória privada.
 - Desempenho:
   - com a versão atual, o uso de RAM fica em torno de 20 MB, e o uso de CPU depende do processador;
   - na versão 0.5.1, o motor deixou de coletar contadores de CPU de todos os processos para encontrar o Discord (no
@@ -429,7 +452,10 @@ Na primeira instalação do driver, pode haver uma breve desconexão da rede e u
 - Vesktop: repetição, Vesktop portátil, várias transmissões ao mesmo tempo e sessões longas.
 - A espera pelo aplicativo do Discord depois de uma versão nova e a reabertura automática do Discord (testadas só em
   testes automáticos).
-- Outra VPN levando a internet: a transmissão de tela com ela ligada.
+- Outra VPN que não seja o Cloudflare WARP levando a internet: a transmissão de tela com ela ligada.
+- WARP com contas Zero Trust, WARP com o Vesktop, e a remoção das exclusões do WARP depois de uma falha do motor
+  (testada só em testes automáticos).
+- O menu do ícone na área de notificação e o ícone na partida com o Windows.
 - A limpeza de uma execução interrompida no próximo **Iniciar**, os dois pedidos de início ao mesmo tempo e a remoção
   do registro de componente de rede antigo na instalação (testados só em testes automáticos).
 
@@ -437,7 +463,9 @@ Na primeira instalação do driver, pode haver uma breve desconexão da rede e u
 
 - **Só IPv4.**
 - **Outra VPN ao mesmo tempo:** o StreamRelay se ajusta a outra VPN que leva a internet, mas ela pode bloquear o túnel,
-  e a transmissão pode não funcionar. Desconecte as outras VPNs antes de clicar em *Iniciar*.
+  e a transmissão pode não funcionar. Desconecte as outras VPNs antes de clicar em *Iniciar*. O Cloudflare WARP é a
+  exceção: ele é tratado (veja [Proteções e recuperação de falhas](#proteções-e-recuperação-de-falhas)), mas o
+  StreamRelay mexe na lista de exclusões dele enquanto está ativo.
 - **Rede conectada sem internet ao ligar:** a espera pela internet confere se a conexão física tem endereço e rota, não
   se a internet responde. Com o cabo ou o Wi-Fi conectado, mas sem acesso à internet, o túnel não conecta e o início
   falha (visto numa execução, 26/10/2026). Clique em **Iniciar** quando a internet voltar.
