@@ -4,7 +4,7 @@
 e o início de uma transmissão de tela passam por um túnel WireGuard; voz, texto, login, a mídia depois de estabilizada
 e o resto do computador seguem pela conexão direta.
 
-> **Estado: experimental (0.5.8).** Leia [Estado de verificação](#estado-de-verificação) antes de usar.
+> **Estado: experimental (0.5.9).** Leia [Estado de verificação](#estado-de-verificação) antes de usar.
 >
 > Gratuito e não comercial. Este repositório contém apenas esta descrição; o código-fonte não é público. O instalador está em
 > [Releases](../../releases).
@@ -79,8 +79,9 @@ Funciona com qualquer VPN que forneça um perfil WireGuard com um `[Interface]` 
 
 ### 5. Pronto
 
-Quando o painel mostrar **Pronto**, use o Discord (ou o Vesktop) e compartilhe a tela normalmente. Fechar a janela do painel não para o
-StreamRelay; para desligar, clique em **Parar**.
+Quando o painel mostrar **Pronto**, use o Discord (ou o Vesktop) e compartilhe a tela normalmente. Pode fechar a janela do
+painel: o StreamRelay continua ligado. Para desligar, saia do Discord pelo ícone perto do relógio (botão direito >
+**Sair**) ou clique em **Parar** no painel.
 
 Se o painel avisar **O servidor da VPN não deixa o Discord passar**, gere na sua VPN um perfil de outro servidor,
 importe e clique em **Iniciar** de novo. Se o aviso for **Outra VPN ligada neste computador está bloqueando a VPN do
@@ -191,6 +192,8 @@ de criação do processo e caminho da imagem. Um PID reaproveitado por outro pro
   lista de servidores reserva que vem com o programa, em ordem, por até 30 s, e usa o primeiro que responder. A lista
   traz servidores gratuitos da Proton VPN. Se nenhum responder, o túnel volta ao servidor do perfil, o Discord segue
   pela conexão direta e o painel avisa.
+- Quando um servidor reserva funciona no lugar do servidor do perfil, os próximos inícios começam por ele, para a sessão
+  do Discord não ser criada a cada vez por um país diferente. Isso vale enquanto o perfil importado for o mesmo.
 
 ### 3. Janela de bootstrap do gateway
 
@@ -316,21 +319,29 @@ O painel tem três controles:
 - **Iniciar / Parar:** *Iniciar* fecha o cliente escolhido (Discord ou Vesktop), arma o motor e reabre o cliente. Essa
   ordem é necessária para a janela do gateway, e por isso **uma chamada em andamento cai**. O painel usa o cliente que
   estiver aberto; se nenhum estiver, usa a última escolha. *Parar* desfaz tudo.
-- **Iniciar com o Windows:** no logon, o painel roda sem janela e executa a mesma sequência. Se o StreamRelay ficar
-  ativo, o painel fica só como ícone na área de notificação.
+- **Iniciar com o Windows:** no logon, o painel roda sem janela e executa a mesma sequência.
 
-**Ícone na área de notificação:** com o StreamRelay ativo, fechar a janela no X deixa o painel só como ícone perto do
-relógio. Clique duas vezes para abrir; com o botão direito, **Ativar** ou **Parar**, e **Fechar tudo** (para o
-StreamRelay e fecha o painel). Escondido, o painel não roda nenhum temporizador. Com o StreamRelay parado, o X fecha
-o painel.
+**Fechar o painel:** duas chaves decidem o que o X faz.
+
+- **Continuar com o painel fechado** (ligada por padrão): o painel fecha e o StreamRelay continua ligado. Desligada,
+  fechar o painel também para o StreamRelay, e o painel fecha quando a limpeza termina.
+- **Ficar na área de notificação** (desligada por padrão): com o StreamRelay ativo, o X deixa o painel só como ícone na
+  área de notificação, e o início com o Windows também. Clique duas vezes no ícone para abrir; com o botão direito,
+  **Ativar** ou **Parar**, e **Fechar tudo** (para o StreamRelay e fecha o painel). Escondido, o painel não roda nenhum
+  temporizador.
+
+**Sair do Discord** (ícone > **Sair**) desliga o StreamRelay como o **Parar**, com o painel aberto ou fechado. No
+Vesktop, a espera é de 15 segundos. Fechar só a janela do Discord, o Discord se atualizando, o **Iniciar** reabrindo o
+Discord e desligar o Windows não contam como sair.
+
+A janela do painel abre num tamanho padrão e pode ser redimensionada pelas bordas.
 
 Estados mostrados: Parado, Iniciando…, Pronto, Em uso, Parando…, Erro (com o que fazer). Se a internet cair enquanto o
 StreamRelay está ativo, ou se ainda não houver internet quando ele liga, o painel mostra **Sem internet** em vez de erro,
 e segue sozinho quando a rede normalizar. Todo
 aviso de erro tem um botão **Copiar diagnóstico**, que copia os registros da execução (nunca o perfil da VPN nem
 endereços da rede) para colar numa conversa de suporte. A janela não fecha enquanto o StreamRelay está iniciando,
-parando, ou preparando a sessão do Discord; ela avisa o motivo e fecha sozinha ao terminar. Fechar a janela do painel
-nos outros momentos não para o StreamRelay.
+parando, ou preparando a sessão do Discord; ela avisa o motivo e fecha sozinha ao terminar.
 
 Se o painel encontrar um erro ao abrir, ele mostra uma mensagem dizendo o que aconteceu, em vez de fechar sem aviso. Se
 um painel anterior ficou aberto sem janela, abrir de novo avisa e diz o que fazer.
@@ -424,8 +435,13 @@ Na primeira instalação do driver, pode haver uma breve desconexão da rede e u
   - ao parar, as exclusões e rotas criadas foram removidas e a tabela de rotas voltou à de antes.
 
   O resultado visual é relato do autor, apoiado pelos contadores do motor.
-- Ícone na área de notificação: esconder e abrir em ciclos, sem crescimento de memória; escondido, 0% de CPU e cerca
-  de 3 MB de memória privada.
+- Ícone na área de notificação (versão 0.5.8): esconder e abrir em ciclos, sem crescimento de memória; escondido, 0% de
+  CPU. A memória privada escondido fica em cerca de 6 MB.
+- Com a versão 0.5.9, no uso do autor e pelos registros do computador (26 a 29/11/2026): instalação por cima da 0.5.8,
+  início no logon, transmissão de tela com o Discord, **Parar** com a limpeza concluída, sair do Discord desligando o
+  StreamRelay com o painel fechado, e o desligamento do Windows não sendo tratado como saída do Discord.
+- Testes automatizados da versão 0.5.9: os testes C++ do motor, `cargo test` do painel e os testes PowerShell, todos
+  PASS.
 - Desempenho:
   - com a versão atual, o uso de RAM fica em torno de 20 MB, e o uso de CPU depende do processador;
   - na versão 0.5.1, o motor deixou de coletar contadores de CPU de todos os processos para encontrar o Discord (no
@@ -433,6 +449,11 @@ Na primeira instalação do driver, pode haver uma breve desconexão da rede e u
   - numa medição anterior (12/10/2026), o tempo do launcher até "armado" foi de ≈ 3,5–4 s, com o sistema já aquecido.
 
 **NÃO verificado:**
+
+- Com a versão 0.5.9: o Vesktop; a desinstalação; começar pelo último servidor que funcionou quando o servidor do perfil
+  falha; fechar só a janela do Discord e o Discord se atualizando (não devem desligar o StreamRelay); sair do Discord
+  com o painel aberto ou no ícone; as duas chaves de fechar o painel; redimensionar a janela e escalas de tela de 125%
+  ou 150%.
 
 - Repetição e variância; sessões de mais de 5 minutos; voltar a uma chamada; várias transmissões ou espectadores ao
   mesmo tempo; vazão do relay em picos de mídia.
