@@ -1,17 +1,18 @@
 # StreamRelay
 
-*Split tunneling* por fluxo para o Discord no Windows (e para o Vesktop, em modo experimental). Só a criação da sessão
-e o início de uma transmissão de tela passam por um túnel WireGuard; voz, texto, login, a mídia depois de estabilizada
-e o resto do computador seguem pela conexão direta.
+*Split tunneling* por fluxo para o Discord no Windows (e para o Vesktop, em modo experimental) e, desde a 0.6.0, no
+[Linux](#linux). Só a criação da sessão e o início de uma transmissão de tela passam por um túnel WireGuard; voz,
+texto, login, a mídia depois de estabilizada e o resto do computador seguem pela conexão direta.
 
-> **Estado: experimental (0.5.9).** Leia [Estado de verificação](#estado-de-verificação) antes de usar.
+> **Estado: experimental (0.6.0).** Leia [Estado de verificação](#estado-de-verificação) antes de usar.
 >
-> Gratuito e não comercial. Este repositório contém apenas esta descrição; o código-fonte não é público. O instalador está em
-> [Releases](../../releases).
+> Gratuito e não comercial. Este repositório contém apenas esta descrição; o código-fonte não é público. O instalador do
+> Windows e o pacote do Linux estão em [Releases](../../releases).
 
 ## Sumário
 
 - [Como usar](#como-usar)
+- [Linux](#linux)
 - [Motivação](#motivação)
 - [Visão geral](#visão-geral)
 - [Como funciona](#como-funciona)
@@ -96,6 +97,52 @@ instalador pede para pará-lo antes.
 
 Na versão 0.4.7 ou anterior, o botão se chama **Baixar** e abre a página da versão em [Releases](../../releases):
 baixe o instalador novo e abra. Ele pergunta se deve atualizar e instala por cima, mantendo as mesmas configurações.
+
+## Linux
+
+Primeira versão na 0.6.0, experimental. Funciona do mesmo jeito que no Windows: só a criação da sessão no gateway e o
+início de cada transmissão de tela passam pelo túnel.
+
+**Requisitos:**
+
+- Ubuntu 24.04 ou mais novo, ou uma distribuição baseada nele (Linux Mint 22, Pop!_OS 24.04), ou Debian 13. Em versões
+  mais antigas (Ubuntu 22.04, Linux Mint 21, Debian 12), o `apt` recusa a instalação.
+- O Discord do pacote `.deb` baixado em <https://discord.com/download>. O Discord do Flatpak e o do Snap não são
+  compatíveis: o painel avisa e explica como trocar.
+- Um perfil WireGuard próprio (`.conf`), como no Windows. O mesmo perfil da Proton VPN serve.
+- Nenhuma outra VPN ligada. Se o mesmo perfil estiver importado no NetworkManager com conexão automática, desligue a
+  conexão automática dele: o painel avisa quando outra VPN está ligada.
+
+**Instalar:** baixe `streamrelay_<versão>_amd64.deb` em [Releases](../../releases) e, na pasta onde ele está, rode:
+
+```bash
+sudo apt install ./streamrelay_0.6.0_amd64.deb
+```
+
+**Usar:**
+
+1. Abra **StreamRelay** no menu de aplicativos.
+2. Em **Perfil da VPN**, clique em **Escolher** e selecione o `.conf`.
+3. Clique em **Iniciar**. O Discord fecha e abre sozinho, como no Windows; uma chamada em andamento cai.
+4. **Iniciar com o sistema** liga o StreamRelay sozinho quando você entra no computador. Ele espera a internet e só
+   depois abre o Discord.
+
+Sair do Discord desliga o StreamRelay em 15 segundos. **Parar** desfaz tudo.
+
+**Atualizar:** quando sair uma versão nova, o painel mostra o botão **Atualizar**, que pede a senha do sistema para
+instalar. Só funciona com o StreamRelay parado.
+
+**Desinstalar:** `sudo apt remove streamrelay`. A desinstalação para o StreamRelay e remove a interface do túnel, as
+regras de rede e o serviço; se algo não sair, ela não remove nada e avisa. `sudo apt purge streamrelay` também apaga o
+perfil importado, que contém a chave privada.
+
+**Como é feito:** o painel não roda como administrador. Ele liga um serviço do systemd que só pode ser ligado para a
+própria conta, sem pedir senha. O motor cria uma interface WireGuard do kernel (`streamrelay0`) que não aparece como
+VPN no menu do sistema, marca só o tráfego do Discord e usa rotas e regras do nftables próprias, removidas ao parar.
+
+**Limites:** uma conta do computador por vez; só IPv4; o filtro de origem estrito do Linux
+(`net.ipv4.conf.all.rp_filter=1`) impede o túnel, e o painel diz como mudar. Testado só numa máquina virtual com
+Ubuntu 26.04 e GNOME (Wayland).
 
 ## Motivação
 
@@ -303,7 +350,8 @@ captura. O rollback compara a tabela de rotas com o baseline salvo antes de qual
   por cerca de 2 s). Ao parar, inclusive depois de uma falha, só as exclusões e rotas que o StreamRelay criou são
   removidas. Contas Zero Trust em modo de inclusão não são alteradas.
 - **Computador desligado ou travado com o StreamRelay ativo:** no próximo **Iniciar**, o que sobrou da execução
-  interrompida é limpo antes de começar.
+  interrompida é limpo antes de começar. Desde a 0.6.0, essa limpeza não acusa mais erro de rede só porque o Windows
+  renumerou os adaptadores ao ligar; o adaptador do túnel, a captura e as rotas do StreamRelay continuam conferidos.
 - **Discord que se atualiza durante o início:** se o Discord trocar de versão enquanto o StreamRelay está ligando, o
   Discord é escolhido de novo e o início é tentado mais uma vez.
 - **Dois pedidos de início ao mesmo tempo** (por exemplo, o início com o Windows e um clique em **Iniciar** nos mesmos
@@ -355,7 +403,7 @@ aparece.
 
 ## Requisitos
 
-- Windows x64.
+- Windows x64. Para o Linux, veja [Linux](#linux).
 - Discord para desktop instalado no local padrão do usuário, ou Vesktop (experimental), instalado ou portátil. Na
   primeira vez, abra o Vesktop portátil antes de clicar em **Iniciar**, para ele ser encontrado.
 - Adaptador físico Ethernet ou Wi-Fi com **um** endereço IPv4.
@@ -442,6 +490,14 @@ Na primeira instalação do driver, pode haver uma breve desconexão da rede e u
   StreamRelay com o painel fechado, e o desligamento do Windows não sendo tratado como saída do Discord.
 - Testes automatizados da versão 0.5.9: os testes C++ do motor, `cargo test` do painel e os testes PowerShell, todos
   PASS.
+- Versão 0.6.0 no Windows: motor e painel são os mesmos da 0.5.9; só a limpeza depois de reiniciar mudou. Testes
+  automatizados (`cargo test` do painel e testes PowerShell) todos PASS; instalação por cima da 0.5.9, **Iniciar** e
+  desligamento com o StreamRelay ligado, com a limpeza concluída.
+- Linux (0.6.0), numa máquina virtual com Ubuntu 26.04 e o Discord do `.deb`, pelos registros do motor e do Discord
+  (30/11 e 01/12/2026): a sessão do gateway criada pelo túnel; transmitir e assistir passando pelo túnel e voltando à
+  rota direta em 3,5 s e 2,8 s; a voz direta; sair do Discord desligando o StreamRelay; a limpeza devolvendo a rede ao
+  estado de antes; **Iniciar com o sistema** depois de reiniciar, sem aviso de falha; e a interface do túnel fora do
+  menu de VPN. O motor usa cerca de 5 MB de RAM e CPU perto de zero.
 - Desempenho:
   - com a versão atual, o uso de RAM fica em torno de 20 MB, e o uso de CPU depende do processador;
   - na versão 0.5.1, o motor deixou de coletar contadores de CPU de todos os processos para encontrar o Discord (no
@@ -454,6 +510,11 @@ Na primeira instalação do driver, pode haver uma breve desconexão da rede e u
   falha; fechar só a janela do Discord e o Discord se atualizando (não devem desligar o StreamRelay); sair do Discord
   com o painel aberto ou no ícone; as duas chaves de fechar o painel; redimensionar a janela e escalas de tela de 125%
   ou 150%.
+- Com a versão 0.6.0 no Windows: a limpeza feita no **Iniciar** depois de o computador desligar sem tempo de limpar
+  (testada só em testes automáticos).
+- Linux: o aviso de outra VPN ligada; desinstalar com o StreamRelay ligado; o aviso de Discord do Flatpak ou do Snap;
+  duas contas ao mesmo tempo; o botão **Atualizar**; o Discord com "abrir ao iniciar" ligado antes do StreamRelay;
+  computadores físicos, outras distribuições, X11 e outras interfaces além do GNOME.
 
 - Repetição e variância; sessões de mais de 5 minutos; voltar a uma chamada; várias transmissões ou espectadores ao
   mesmo tempo; vazão do relay em picos de mídia.
@@ -519,6 +580,9 @@ O instalador inclui componentes de terceiros, cada um sob a sua própria licenç
 | Driver `ndisrd` do Windows Packet Filter 3.6.2.1 | Captura NDIS, pacote original assinado | EULA do Windows Packet Filter (NT Kernel): freeware para uso pessoal (não comercial) ou educacional |
 | Runtime do Microsoft Visual C++ (`vcruntime140`, `vcruntime140_1`, `msvcp140`) | DLLs do runtime ao lado do motor | Distributable Code do Microsoft Visual Studio 2022 |
 | Fonte Geist | Embutida no painel | SIL Open Font License 1.1 |
+
+O pacote do Linux inclui só a fonte Geist (SIL Open Font License 1.1, com o texto da licença); o WireGuard, o
+nftables e o resto vêm do próprio sistema.
 
 ## Aviso
 
