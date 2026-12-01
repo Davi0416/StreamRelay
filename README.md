@@ -106,9 +106,10 @@ início de cada transmissão de tela passam pelo túnel.
 **Requisitos:**
 
 - Ubuntu 24.04 ou mais novo, ou uma distribuição baseada nele (Linux Mint 22, Pop!_OS 24.04), ou Debian 13. Em versões
-  mais antigas (Ubuntu 22.04, Linux Mint 21, Debian 12), o `apt` recusa a instalação.
-- O Discord do pacote `.deb` baixado em <https://discord.com/download>. O Discord do Flatpak e o do Snap não são
-  compatíveis: o painel avisa e explica como trocar.
+  mais antigas (Ubuntu 22.04, Linux Mint 21, Debian 12), o `apt` recusa a instalação. Ou Arch e as distribuições
+  baseadas nele (CachyOS, EndeavourOS), com o pacote do Arch.
+- O Discord do pacote `.deb` baixado em <https://discord.com/download> ou, no Arch, o do pacote `discord`
+  (`sudo pacman -S discord`). O Discord do Flatpak e o do Snap não são compatíveis: o painel avisa e explica como trocar.
 - Um perfil WireGuard próprio (`.conf`), como no Windows. O mesmo perfil da Proton VPN serve.
 - Nenhuma outra VPN ligada. Se o mesmo perfil estiver importado no NetworkManager com conexão automática, desligue a
   conexão automática dele: o painel avisa quando outra VPN está ligada.
@@ -117,6 +118,12 @@ início de cada transmissão de tela passam pelo túnel.
 
 ```bash
 sudo apt install ./streamrelay_0.6.0_amd64.deb
+```
+
+No Arch e derivadas, baixe `streamrelay-<versão>-1-x86_64.pkg.tar.zst` e rode:
+
+```bash
+sudo pacman -U ./streamrelay-0.6.0-1-x86_64.pkg.tar.zst
 ```
 
 **Usar:**
@@ -136,13 +143,18 @@ instalar. Só funciona com o StreamRelay parado.
 regras de rede e o serviço; se algo não sair, ela não remove nada e avisa. `sudo apt purge streamrelay` também apaga o
 perfil importado, que contém a chave privada.
 
+No Arch: `sudo pacman -R streamrelay`. O `pacman` remove o pacote mesmo se algo da rede não sair; nesse caso ele avisa,
+e reiniciar o computador limpa o resto. O perfil importado fica em `~/.config/streamrelay`: apague essa pasta para
+removê-lo.
+
 **Como é feito:** o painel não roda como administrador. Ele liga um serviço do systemd que só pode ser ligado para a
 própria conta, sem pedir senha. O motor cria uma interface WireGuard do kernel (`streamrelay0`) que não aparece como
 VPN no menu do sistema, marca só o tráfego do Discord e usa rotas e regras do nftables próprias, removidas ao parar.
 
-**Limites:** uma conta do computador por vez; só IPv4; o filtro de origem estrito do Linux
-(`net.ipv4.conf.all.rp_filter=1`) impede o túnel, e o painel diz como mudar. Testado só numa máquina virtual com
-Ubuntu 26.04 e GNOME (Wayland).
+**Limites:** uma conta do computador por vez; só IPv4. Com o `.deb`, o filtro de origem estrito do Linux
+(`net.ipv4.conf.all.rp_filter=1`, que o Ubuntu e o Debian não usam) impede o túnel, e o painel diz como mudar; o
+pacote do Arch já funciona com ele. Testado numa máquina virtual com Ubuntu 26.04 e GNOME (Wayland) e num computador
+com CachyOS.
 
 ## Motivação
 
@@ -498,6 +510,8 @@ Na primeira instalação do driver, pode haver uma breve desconexão da rede e u
   rota direta em 3,5 s e 2,8 s; a voz direta; sair do Discord desligando o StreamRelay; a limpeza devolvendo a rede ao
   estado de antes; **Iniciar com o sistema** depois de reiniciar, sem aviso de falha; e a interface do túnel fora do
   menu de VPN. O motor usa cerca de 5 MB de RAM e CPU perto de zero.
+- Pacote do Arch (0.6.0, anexado à release em 01/12/2026): instalado e ligado num computador com CachyOS; instalar e
+  remover sem deixar nada na rede, numa instalação do Arch no WSL.
 - Desempenho:
   - com a versão atual, o uso de RAM fica em torno de 20 MB, e o uso de CPU depende do processador;
   - na versão 0.5.1, o motor deixou de coletar contadores de CPU de todos os processos para encontrar o Discord (no
@@ -515,6 +529,7 @@ Na primeira instalação do driver, pode haver uma breve desconexão da rede e u
 - Linux: o aviso de outra VPN ligada; desinstalar com o StreamRelay ligado; o aviso de Discord do Flatpak ou do Snap;
   duas contas ao mesmo tempo; o botão **Atualizar**; o Discord com "abrir ao iniciar" ligado antes do StreamRelay;
   computadores físicos, outras distribuições, X11 e outras interfaces além do GNOME.
+- Pacote do Arch: o botão **Atualizar** (instala com o `pacman`) e o Discord aberto pelo menu do KDE.
 
 - Repetição e variância; sessões de mais de 5 minutos; voltar a uma chamada; várias transmissões ou espectadores ao
   mesmo tempo; vazão do relay em picos de mídia.
